@@ -1,8 +1,10 @@
 export type Language = "en" | "ms" | "id" | "th" | "vi" | "zh";
+export type SimulationMode = "live" | "demo";
 
 export interface SimulationRequest {
   query: string;
   language: Language;
+  mode: SimulationMode;
 }
 
 // --- Stage 1: Decomposition ---
@@ -42,6 +44,7 @@ export interface WorldAnalysis {
   finance_perspective: Perspective;
   customer_perspective: Perspective;
   action_steps: string[];
+  debate_takeaway: string;
 }
 
 // --- Stage 3: Cognitive Load ---
@@ -78,6 +81,14 @@ export interface ForecastData {
   worst_case_total: number;
   peak_daily: number;
   risk_score: number;
+  source: "timesfm_live" | "fallback_json" | "statistical_fallback";
+}
+
+export interface StressTestResult {
+  label: string;
+  revenue_delta: number;
+  risk_delta: number;
+  summary: string;
 }
 
 // --- Stage 4: Synthesis ---
@@ -98,11 +109,13 @@ export interface WorldResult {
   analysis: WorldAnalysis;
   cli_score: CognitiveLoadScore;
   forecast: ForecastData;
+  stress_tests: StressTestResult[];
 }
 
 export interface SimulationResult {
   query: string;
   language: Language;
+  mode: SimulationMode;
   worlds: WorldResult[];
   synthesis: SynthesisReport;
 }
@@ -119,7 +132,19 @@ export type SSEStage =
 
 export interface SSEEvent {
   stage: SSEStage;
-  data?: Partial<SimulationResult>;
+  data?: {
+    decomposition?: DecompositionResult;
+    analyses?: WorldAnalysis[];
+    cli_scores?: CognitiveLoadScore[];
+    world_partial?: {
+      index: number;
+      analysis: WorldAnalysis;
+    };
+    cli_partial?: {
+      index: number;
+      score: CognitiveLoadScore;
+    };
+  } & Partial<SimulationResult>;
   message?: string;
 }
 
@@ -128,8 +153,10 @@ export interface SSEEvent {
 export interface SimulationState {
   status: "idle" | "running" | "done" | "error";
   currentStage: SSEStage | null;
+  mode: SimulationMode;
   decomposition: DecompositionResult | null;
   worlds: WorldResult[];
   synthesis: SynthesisReport | null;
   error: string | null;
+  lastMessage: string | null;
 }

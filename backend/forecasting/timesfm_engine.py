@@ -61,6 +61,7 @@ def _build_forecast_entry(
     data: np.ndarray,
     dates: pd.DatetimeIndex,
     raw_forecast: dict,
+    source: str,
 ) -> dict:
     """Build a complete forecast data dict with metadata."""
     forecast_dates = pd.date_range(
@@ -84,6 +85,7 @@ def _build_forecast_entry(
         "worst_case_total": float(p10.sum()),
         "peak_daily": float(pf.max()),
         "risk_score": float(np.mean((p90 - p10) / (pf + 1e-6))),
+        "source": source,
     }
 
 
@@ -102,7 +104,12 @@ def precompute_forecasts() -> dict:
         cache = {}
         for name, (data, dates) in scenarios.items():
             raw = _run_forecast(_model, data)
-            cache[name] = _build_forecast_entry(data, dates, raw)
+            cache[name] = _build_forecast_entry(
+                data,
+                dates,
+                raw,
+                source="timesfm_live",
+            )
         _forecast_cache = cache
         logger.info("TimesFM forecasts cached successfully.")
         return _forecast_cache

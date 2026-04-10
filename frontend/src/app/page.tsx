@@ -1,114 +1,105 @@
 "use client";
 
-import { useSimulation } from "../hooks/useSimulation";
+import ComparisonTable from "../components/ComparisonTable";
 import InputPanel from "../components/InputPanel";
 import PipelineProgress from "../components/PipelineProgress";
-import WorldGrid from "../components/WorldGrid";
-import ComparisonTable from "../components/ComparisonTable";
 import SynthesisReport from "../components/SynthesisReport";
+import WorldGrid from "../components/WorldGrid";
+import { useSimulation } from "../hooks/useSimulation";
 
 export default function Home() {
   const { state, simulate, reset } = useSimulation();
-
-  const isActive = state.status === "running" || state.status === "done";
+  const isActive = state.status !== "idle";
+  const displayQuery = state.decomposition?.original_query || "ForkCast is preparing the stage.";
 
   return (
-    <main className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="border-b border-gray-800 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-sm font-bold">
-              F
-            </div>
-            <h1 className="text-xl font-semibold tracking-tight">ForkCast</h1>
-            <span className="text-xs text-gray-500 hidden sm:inline">
-              Parallel Futures Simulator
-            </span>
-          </div>
-          {isActive && (
-            <button
-              onClick={reset}
-              className="text-sm text-gray-400 hover:text-white transition-colors px-3 py-1.5 rounded-md hover:bg-gray-800"
-            >
-              New Simulation
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* Content */}
-      <div className="flex-1">
-        {!isActive ? (
-          <div className="max-w-3xl mx-auto px-6 pt-24 pb-16">
-            <div className="text-center mb-12">
-              <h2 className="text-4xl font-bold tracking-tight mb-4">
-                Fork the Future
-              </h2>
-              <p className="text-lg text-gray-400 max-w-xl mx-auto">
-                Describe your business decision and get three parallel futures
-                — each analyzed by AI stakeholders, grounded in quantitative
-                forecasts, and scored for cognitive load.
-              </p>
-            </div>
-            <InputPanel onSubmit={simulate} isLoading={false} />
-          </div>
-        ) : (
-          <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-            {/* Query display */}
-            <div className="text-center">
-              <p className="text-sm text-gray-500 mb-1">Simulating</p>
-              <p className="text-lg font-medium text-gray-200 max-w-2xl mx-auto">
-                &ldquo;{state.decomposition?.original_query || "..."}&rdquo;
-              </p>
+    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(245,158,11,0.16),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(20,184,166,0.14),_transparent_30%),linear-gradient(180deg,_#020617_0%,_#071120_52%,_#020617_100%)]">
+      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 pb-10 pt-6 sm:px-6 lg:px-8">
+        <header className="rounded-full border border-white/10 bg-slate-950/65 px-5 py-4 backdrop-blur">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-orange-300 to-teal-300 text-sm font-semibold text-slate-950">
+                FC
+              </div>
+              <div>
+                <h1 className="text-xl font-semibold text-white">ForkCast</h1>
+                <p className="text-sm text-slate-400">Parallel Futures Decision Simulator for ASEAN expansion bets.</p>
+              </div>
             </div>
 
-            {/* Pipeline progress */}
-            <PipelineProgress
-              currentStage={state.currentStage}
-              status={state.status}
-            />
-
-            {/* Error state */}
-            {state.status === "error" && (
-              <div className="bg-red-950/50 border border-red-800 rounded-lg p-4 text-center">
-                <p className="text-red-300">{state.error}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full border border-white/10 bg-white/6 px-4 py-2 text-xs uppercase tracking-[0.2em] text-slate-300">
+                {state.mode === "demo" ? "Demo Mode" : "Live Mode"}
+              </span>
+              {isActive && (
                 <button
                   onClick={reset}
-                  className="mt-3 text-sm text-red-400 hover:text-red-200 underline"
+                  className="rounded-full border border-white/10 bg-white/6 px-4 py-2 text-sm text-slate-200 transition hover:border-white/20 hover:bg-white/10"
                 >
-                  Try again
+                  New simulation
                 </button>
-              </div>
-            )}
-
-            {/* World grid */}
-            {state.worlds.length > 0 && (
-              <WorldGrid worlds={state.worlds} />
-            )}
-
-            {/* Comparison table */}
-            {state.status === "done" && state.worlds.length > 0 && (
-              <div className="animate-fade-in-up">
-                <ComparisonTable worlds={state.worlds} />
-              </div>
-            )}
-
-            {/* Synthesis report */}
-            {state.synthesis && (
-              <div className="animate-fade-in-up">
-                <SynthesisReport report={state.synthesis} />
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        )}
-      </div>
+        </header>
 
-      {/* Footer */}
-      <footer className="border-t border-gray-800 px-6 py-4 text-center text-xs text-gray-600">
-        ForkCast — Powered by GLM-5.1 via Z.ai + GMI Cloud &middot; TimesFM
-        2.5 Forecasting &middot; TRIBE v2 Cognitive Load Framework
-      </footer>
+        {!isActive ? (
+          <section className="py-10">
+            <InputPanel onSubmit={simulate} isLoading={false} />
+          </section>
+        ) : (
+          <section className="space-y-8 py-8">
+            <div className="rounded-[30px] border border-white/10 bg-slate-950/60 p-6 backdrop-blur">
+              <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
+                <div>
+                  <div className="text-xs uppercase tracking-[0.24em] text-slate-500">Current scenario</div>
+                  <h2 className="mt-3 max-w-4xl text-2xl font-semibold leading-tight text-white sm:text-3xl">
+                    {displayQuery}
+                  </h2>
+                  {state.lastMessage && (
+                    <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300">{state.lastMessage}</p>
+                  )}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+                  <StatusCard label="Mode" value={state.mode === "demo" ? "Stage-ready demo" : "Live pipeline"} />
+                  <StatusCard label="Stage" value={state.currentStage ? state.currentStage.replaceAll("_", " ") : "waiting"} />
+                  <StatusCard label="Worlds" value={state.worlds.length ? String(state.worlds.length) : "3"} />
+                </div>
+              </div>
+            </div>
+
+            <PipelineProgress currentStage={state.currentStage} status={state.status} />
+
+            {state.status === "error" && (
+              <div className="rounded-[24px] border border-rose-300/20 bg-rose-300/10 p-5 text-center text-rose-100">
+                <p>{state.error}</p>
+              </div>
+            )}
+
+            {state.worlds.length > 0 && <WorldGrid worlds={state.worlds} />}
+
+            {state.status === "done" && state.worlds.length > 0 && (
+              <ComparisonTable worlds={state.worlds} synthesis={state.synthesis} />
+            )}
+
+            {state.synthesis && <SynthesisReport report={state.synthesis} />}
+          </section>
+        )}
+
+        <footer className="mt-auto px-2 pt-6 text-center text-xs text-slate-500">
+          ForkCast pairs scenario design, quantified forecasts, and stress-tested decision support for a pitch that can survive demo day.
+        </footer>
+      </div>
     </main>
+  );
+}
+
+function StatusCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-[22px] border border-white/10 bg-white/4 px-4 py-4">
+      <div className="text-xs uppercase tracking-[0.22em] text-slate-500">{label}</div>
+      <div className="mt-2 text-sm font-medium text-white">{value}</div>
+    </div>
   );
 }

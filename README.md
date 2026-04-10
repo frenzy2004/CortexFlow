@@ -1,25 +1,24 @@
-# ForkCast: Parallel Futures Decision Simulator
+# ForkCast
 
-A decision simulation engine for SEA cross-border e-commerce that creates three parallel futures, each analyzed from four stakeholder perspectives, grounded in quantitative time-series forecasts, and scored by a cognitive load index.
+ForkCast is a parallel futures simulator for ASEAN expansion decisions. It compares three strategic paths, adds quantified 90-day forecasts, scores cognitive load, stress-tests each path, and finishes with a judge-friendly recommendation.
 
-## Architecture
+## What ships now
 
-- **Backend**: Python FastAPI with SSE streaming, dual GLM API integration (Z.ai + GMI Cloud), TimesFM 2.5 forecasting
-- **Frontend**: Next.js 14 with Tailwind CSS and Recharts
+- **Demo mode**: a committed batik seller scenario that always streams end-to-end without any external model dependency
+- **Live mode**: the existing 3-world pipeline with one analysis call per world
+- **Forecast safety**: live TimesFM is optional; the app falls back to prepared JSON or deterministic statistical forecasts
+- **Hackathon UI**: batik-first landing experience, progressive world reveal, CLI breakdowns, stress tests, and a final winner table
 
-## Quick Start
+## Quick start
 
 ### Backend
 
 ```bash
 cd backend
 python -m venv .venv
-# Windows:
 .venv\Scripts\activate
-# macOS/Linux:
-# source .venv/bin/activate
 pip install -r requirements.txt
-# Copy .env.example to .env and fill in your API keys
+copy .env.example .env
 uvicorn app:app --reload --port 8000
 ```
 
@@ -28,22 +27,48 @@ uvicorn app:app --reload --port 8000
 ```bash
 cd frontend
 npm install
+copy .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open `http://localhost:3000`.
 
-## Environment Variables
+## Modes
+
+- **Demo**: recommended for presentations; runs the committed batik fixture and always completes
+- **Live**: runs the current decomposition -> 3 world analyses -> CLI scoring -> synthesis flow; if upstream model calls fail, the API automatically switches to the stage-ready demo
+
+## Environment variables
+
+### Backend
 
 | Variable | Description |
-|---|---|
-| `ZAI_API_KEY` | Z.ai API key for GLM-5.1 |
-| `GMI_API_KEY` | GMI Cloud API key |
-| `HF_TOKEN` | HuggingFace token for TimesFM model download |
+| --- | --- |
+| `ZAI_API_KEY` | Key used for decomposition, CLI scoring, and synthesis |
+| `GMI_API_KEY` | Key used for world analysis calls |
+| `HF_TOKEN` | Optional Hugging Face token for live TimesFM model download |
+| `CORS_ORIGINS` | Comma-separated extra frontend origins, such as your Vercel deployment |
 
-## Pipeline
+### Frontend
 
-1. **Decompose** (Z.ai GLM-5.1) — Extract business variables, generate 3 world configurations
-2. **Analyze Worlds** (GMI Cloud GLM-5) — 3 parallel calls, each producing 4-perspective analysis
-3. **Score Cognitive Load** (Z.ai GLM-5.1) — 8-dimension scoring per world (0-100 CLI)
-4. **Synthesize** (Z.ai GLM-5.1) — Final recommendation combining analyses, forecasts, and scores
+| Variable | Description |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | Base URL for the FastAPI backend |
+
+## Deployment notes
+
+### Frontend on Vercel
+
+- Deploy the `frontend/` directory as the project root
+- Set `NEXT_PUBLIC_API_URL` to the deployed backend URL
+- `next.config.ts` already pins Turbopack root to the frontend directory
+
+### Backend on Railway
+
+- Deploy the `backend/` directory
+- Start command: `uvicorn app:app --host 0.0.0.0 --port $PORT`
+- Add `CORS_ORIGINS=https://your-frontend.vercel.app`
+
+## Demo flow
+
+Use the batik preset in Demo mode for the safest judge run. The script lives in [DEMO_SCRIPT.md](./DEMO_SCRIPT.md).

@@ -9,7 +9,7 @@ interface Props {
 
 export default function WorldGrid({ worlds }: Props) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
       {worlds.map((world, i) => (
         <WorldCard key={world.config.world_id || i} world={world} index={i} />
       ))}

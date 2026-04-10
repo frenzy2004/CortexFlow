@@ -11,6 +11,16 @@ logger = logging.getLogger(__name__)
 ZAI_API_KEY = os.getenv("ZAI_API_KEY", "")
 GMI_API_KEY = os.getenv("GMI_API_KEY", "")
 HF_TOKEN = os.getenv("HF_TOKEN", "")
+CORS_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+CORS_ORIGINS.extend(
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "").split(",")
+    if origin.strip()
+)
+CORS_ORIGINS = list(dict.fromkeys(CORS_ORIGINS))
 
 GMI_BASE_URL = "https://api.gmi-serving.com/v1"
 

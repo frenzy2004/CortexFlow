@@ -19,11 +19,13 @@ interface Props {
 export default function ForecastChart({ forecast, color }: Props) {
   if (!forecast.point_forecast.length) {
     return (
-      <div className="h-48 flex items-center justify-center text-xs text-gray-600">
-        Forecast loading...
+      <div className="flex h-48 items-center justify-center text-sm text-slate-500">
+        Forecast metrics appear after the final recommendation lands.
       </div>
     );
   }
+
+  const gradientId = `forecast-band-${color.replace(/[^a-zA-Z0-9]/g, "")}`;
 
   const histSample = sampleEvery(forecast.historical, 7);
   const histDates = sampleEvery(forecast.dates_historical, 7);
@@ -53,20 +55,20 @@ export default function ForecastChart({ forecast, color }: Props) {
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={combined} margin={{ top: 4, right: 4, left: 4, bottom: 4 }}>
           <defs>
-            <linearGradient id={`band-${color}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity={0.2} />
               <stop offset="100%" stopColor={color} stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <XAxis
             dataKey="date"
-            tick={{ fontSize: 9, fill: "#6b7280" }}
+            tick={{ fontSize: 9, fill: "#64748b" }}
             interval="preserveStartEnd"
             tickLine={false}
-            axisLine={{ stroke: "#374151" }}
+            axisLine={{ stroke: "#1e293b" }}
           />
           <YAxis
-            tick={{ fontSize: 9, fill: "#6b7280" }}
+            tick={{ fontSize: 9, fill: "#64748b" }}
             tickFormatter={(v: number) => `${(v / 1000).toFixed(0)}k`}
             width={36}
             tickLine={false}
@@ -74,19 +76,19 @@ export default function ForecastChart({ forecast, color }: Props) {
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: "#1f2937",
-              border: "1px solid #374151",
+              backgroundColor: "#020617",
+              border: "1px solid #1e293b",
               borderRadius: "8px",
               fontSize: "11px",
             }}
-            labelStyle={{ color: "#9ca3af" }}
+            labelStyle={{ color: "#94a3b8" }}
             formatter={(value, name) => {
               const v = typeof value === "number" ? value : 0;
               const label = name === "p90" ? "Best case" : name === "p10" ? "Worst case" : String(name);
               return [`RM ${v.toFixed(0)}`, label];
             }}
           />
-          <ReferenceLine x={combined[boundaryIdx]?.date} stroke="#4b5563" strokeDasharray="3 3" />
+          <ReferenceLine x={combined[boundaryIdx]?.date} stroke="#334155" strokeDasharray="3 3" />
           {/* Confidence band */}
           <Area
             type="monotone"
@@ -99,14 +101,14 @@ export default function ForecastChart({ forecast, color }: Props) {
             type="monotone"
             dataKey="p10"
             stroke="none"
-            fill={`url(#band-${color})`}
+            fill={`url(#${gradientId})`}
             connectNulls={false}
           />
           {/* Historical */}
           <Area
             type="monotone"
             dataKey="historical"
-            stroke="#6b7280"
+            stroke="#64748b"
             strokeWidth={1}
             strokeDasharray="4 2"
             fill="none"

@@ -54,12 +54,60 @@ Scoring zones:
 - red (61-100): Schedule dedicated deep work, gather more information"""
 
 
+DIMENSION_NAMES = [
+    "Decision Complexity",
+    "Uncertainty Level",
+    "Information Density",
+    "Time Pressure",
+    "Emotional Stakes",
+    "Reversibility",
+    "Stakeholder Complexity",
+    "Domain Novelty",
+]
+
+
 def _compute_zone(score: int) -> CLIZone:
     if score <= 30:
         return CLIZone.GREEN
     elif score <= 60:
         return CLIZone.YELLOW
     return CLIZone.RED
+
+
+def _default_reasoning(name: str, analysis: WorldAnalysis) -> str:
+    return f"{analysis.world_name} keeps {name.lower()} at a manageable but non-trivial level."
+
+
+def _normalize_dimensions(
+    raw_dimensions: list[dict] | None,
+    analysis: WorldAnalysis,
+) -> list[CLIDimension]:
+    raw_dimensions = raw_dimensions or []
+    by_name = {
+        item.get("name", "").strip(): item
+        for item in raw_dimensions
+        if isinstance(item, dict) and item.get("name")
+    }
+
+    dimensions: list[CLIDimension] = []
+    for index, name in enumerate(DIMENSION_NAMES, start=1):
+        item = by_name.get(name, {})
+        fallback_score = min(10, max(1, 4 + (index % 4)))
+        score = item.get("score", fallback_score)
+        try:
+            normalized_score = int(score)
+        except (TypeError, ValueError):
+            normalized_score = fallback_score
+
+        dimensions.append(
+            CLIDimension(
+                name=name,
+                score=max(1, min(10, normalized_score)),
+                reasoning=item.get("reasoning", _default_reasoning(name, analysis)),
+            )
+        )
+
+    return dimensions
 
 
 async def _score_single_world(analysis: WorldAnalysis) -> CognitiveLoadScore:
@@ -92,14 +140,7 @@ async def _score_single_world(analysis: WorldAnalysis) -> CognitiveLoadScore:
 
     data = json.loads(content)
 
-    dimensions = [
-        CLIDimension(
-            name=d["name"],
-            score=max(1, min(10, d["score"])),
-            reasoning=d.get("reasoning", ""),
-        )
-        for d in data.get("dimensions", [])
-    ]
+    dimensions = _normalize_dimensions(data.get("dimensions"), analysis)
 
     raw_composite = data.get("composite_score", 50)
     if not dimensions:
@@ -123,7 +164,29 @@ async def _score_single_world(analysis: WorldAnalysis) -> CognitiveLoadScore:
 async def score_cognitive_load(analyses: list[WorldAnalysis]) -> list[CognitiveLoadScore]:
     """Stage 3: Score cognitive load for each world."""
     logger.info(f"Stage 3: Scoring cognitive load for {len(analyses)} worlds...")
-    tasks = [_score_single_world(a) for a in analyses]
-    results = await asyncio.gather(*tasks)
+    results = await score_cognitive_load_progressive(analyses)
     logger.info("Cognitive load scoring complete.")
     return list(results)
+
+
+async def score_cognitive_load_progressive(
+    analyses: list[WorldAnalysis],
+    on_result=None,
+) -> list[CognitiveLoadScore]:
+    """Score worlds in parallel and optionally surface partial results."""
+
+    async def _run(index: int, analysis: WorldAnalysis):
+        return index, await _score_single_world(analysis)
+
+    tasks = [asyncio.create_task(_run(i, analysis)) for i, analysis in enumerate(analyses)]
+    results: list[CognitiveLoadScore | None] = [None] * len(analyses)
+
+    for task in asyncio.as_completed(tasks):
+        index, result = await task
+        results[index] = result
+        if on_result is not None:
+            maybe_coro = on_result(index, result)
+            if asyncio.iscoroutine(maybe_coro):
+                await maybe_coro
+
+    return [result for result in results if result is not None]

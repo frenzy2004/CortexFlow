@@ -62,6 +62,7 @@ def _format_world_analyses(analyses: list[WorldAnalysis]) -> str:
         parts.append(
             f"--- {a.world_name} ---\n"
             f"Summary: {a.summary}\n"
+            f"Debate takeaway: {a.debate_takeaway}\n"
             f"Market: {a.market_perspective.content}\n"
             f"Risk: {a.risk_perspective.content}\n"
             f"Finance: {a.finance_perspective.content}\n"

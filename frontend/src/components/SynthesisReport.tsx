@@ -8,75 +8,57 @@ interface Props {
 
 export default function SynthesisReport({ report }: Props) {
   return (
-    <div className="bg-gray-900 border border-violet-500/20 rounded-xl overflow-hidden">
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-gray-800 bg-gradient-to-r from-violet-600/10 to-cyan-600/10">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-gray-100">
-            Final Recommendation
-          </h3>
-          <span className="text-xs px-2 py-1 rounded-full bg-violet-500/20 text-violet-300">
+    <section className="overflow-hidden rounded-[32px] border border-amber-300/20 bg-slate-950/85 shadow-[0_24px_70px_rgba(4,12,24,0.3)]">
+      <div className="border-b border-white/8 bg-gradient-to-r from-amber-300/12 via-orange-300/6 to-teal-300/10 px-6 py-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <div className="text-xs uppercase tracking-[0.22em] text-slate-400">Final recommendation</div>
+            <h3 className="mt-2 text-3xl font-semibold text-white">{report.recommended_path}</h3>
+          </div>
+          <div className="rounded-full border border-amber-300/25 bg-amber-300/10 px-4 py-2 text-sm text-amber-100">
             Confidence: {report.confidence}
-          </span>
+          </div>
         </div>
-        <p className="text-sm text-violet-300 font-medium mt-1">
-          {report.recommended_path}
-        </p>
       </div>
 
-      <div className="p-6 space-y-6">
-        {/* Executive summary */}
-        <div>
-          <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-            Executive Summary
-          </h4>
-          <p className="text-sm text-gray-300 leading-relaxed">
-            {report.executive_summary}
-          </p>
-        </div>
-
-        {/* Detailed reasoning */}
-        <div>
-          <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-            Detailed Analysis
-          </h4>
-          <div className="text-sm text-gray-400 leading-relaxed whitespace-pre-line">
-            {report.detailed_reasoning}
+      <div className="space-y-8 px-6 py-6">
+        <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="rounded-[24px] border border-white/8 bg-white/4 p-5">
+            <div className="text-xs uppercase tracking-[0.2em] text-slate-500">Executive summary</div>
+            <p className="mt-3 text-base leading-8 text-white">{report.executive_summary}</p>
           </div>
-        </div>
 
-        {/* Key risks & next steps side by side */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <h4 className="text-xs font-medium text-red-400 uppercase tracking-wider mb-2">
-              Key Risks
-            </h4>
-            <ul className="space-y-1.5">
-              {report.key_risks.map((risk, i) => (
-                <li key={i} className="flex items-start gap-2 text-xs text-gray-400">
-                  <span className="text-red-500 mt-0.5 shrink-0">!</span>
-                  {risk}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-xs font-medium text-emerald-400 uppercase tracking-wider mb-2">
-              Next Steps
-            </h4>
-            <ol className="space-y-1.5">
-              {report.next_steps.map((step, i) => (
-                <li key={i} className="flex items-start gap-2 text-xs text-gray-400">
-                  <span className="text-emerald-500 mt-0.5 shrink-0 font-mono">
-                    {i + 1}.
+          <div className="rounded-[24px] border border-white/8 bg-white/4 p-5">
+            <div className="text-xs uppercase tracking-[0.2em] text-slate-500">Judge-ready next steps</div>
+            <ol className="mt-3 space-y-2">
+              {report.next_steps.map((step, index) => (
+                <li key={step} className="flex gap-3 text-sm leading-6 text-slate-300">
+                  <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/10 bg-slate-950/70 text-xs text-slate-400">
+                    {index + 1}
                   </span>
-                  {step}
+                  <span>{step}</span>
                 </li>
               ))}
             </ol>
           </div>
         </div>
+
+        <div className="rounded-[24px] border border-white/8 bg-white/4 p-5">
+          <div className="text-xs uppercase tracking-[0.2em] text-slate-500">Why this path wins</div>
+          <div className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-300">{report.detailed_reasoning}</div>
+        </div>
+
+        <div className="rounded-[24px] border border-white/8 bg-white/4 p-5">
+          <div className="text-xs uppercase tracking-[0.2em] text-slate-500">Key risks to manage</div>
+          <div className="mt-3 grid gap-3 md:grid-cols-3">
+            {report.key_risks.map((risk) => (
+              <div key={risk} className="rounded-2xl border border-white/8 bg-slate-950/70 p-4 text-sm leading-6 text-slate-300">
+                {risk}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

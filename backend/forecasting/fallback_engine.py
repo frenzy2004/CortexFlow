@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from pathlib import Path
 
 import numpy as np
@@ -46,6 +45,8 @@ def get_fallback_forecasts(scenarios: dict) -> dict:
             with open(FALLBACK_PATH) as f:
                 cached = json.load(f)
             if all(k in cached for k in scenarios):
+                for forecast in cached.values():
+                    forecast.setdefault("source", "fallback_json")
                 logger.info("Loaded pre-baked fallback forecasts from JSON.")
                 return cached
         except Exception as e:
@@ -76,6 +77,7 @@ def get_fallback_forecasts(scenarios: dict) -> dict:
             "worst_case_total": float(p10.sum()),
             "peak_daily": float(pf.max()),
             "risk_score": float(np.mean((p90 - p10) / (pf + 1e-6))),
+            "source": "statistical_fallback",
         }
 
     # Save for next time

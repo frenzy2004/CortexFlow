@@ -2,11 +2,11 @@
 
 import type { Perspective } from "../lib/types";
 
-const ROLE_ICONS: Record<string, string> = {
-  "Market Expert": "📊",
-  "Regulatory Advisor": "⚖️",
-  "Financial Analyst": "💰",
-  "Target Customer": "🛒",
+const ROLE_CODES: Record<string, string> = {
+  "Market Expert": "MK",
+  "Regulatory Advisor": "RG",
+  "Financial Analyst": "FN",
+  "Target Customer": "CU",
 };
 
 interface Props {
@@ -15,18 +15,22 @@ interface Props {
 
 export default function Perspectives({ perspectives }: Props) {
   return (
-    <div className="space-y-2">
-      {perspectives.map((p, i) => (
+    <div className="space-y-3">
+      {perspectives.map((perspective) => (
         <div
-          key={i}
-          className="bg-gray-800/50 border border-gray-700/50 rounded-lg px-3 py-2.5"
+          key={`${perspective.role}-${perspective.title}`}
+          className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4"
         >
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-sm">{ROLE_ICONS[p.role] || "📋"}</span>
-            <span className="text-xs font-medium text-gray-300">{p.role}</span>
-            <span className="text-xs text-gray-500">— {p.title}</span>
+          <div className="mb-2 flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/12 bg-slate-950/70 text-[11px] font-semibold text-slate-300">
+              {ROLE_CODES[perspective.role] || "AI"}
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-[0.18em] text-slate-500">{perspective.role}</div>
+              <div className="text-sm font-medium text-white">{perspective.title}</div>
+            </div>
           </div>
-          <p className="text-xs text-gray-400 leading-relaxed">{p.content}</p>
+          <p className="text-sm leading-6 text-slate-400">{perspective.content}</p>
         </div>
       ))}
     </div>

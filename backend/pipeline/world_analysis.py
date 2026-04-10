@@ -43,6 +43,7 @@ Respond ONLY with valid JSON matching this exact schema:
     "title": "<specific insight title>",
     "content": "<3-4 sentences from the perspective of the target buyer in this market>"
   }},
+  "debate_takeaway": "<1-2 sentences capturing the central trade-off in this world>",
   "action_steps": [
     "<concrete action step 1>",
     "<concrete action step 2>",
@@ -51,12 +52,28 @@ Respond ONLY with valid JSON matching this exact schema:
 }}"""
 
 
+DEFAULT_ACTION_STEPS = [
+    "Validate pricing and unit economics with a 30-day launch plan.",
+    "Confirm compliance, logistics, and localization requirements before spend ramps up.",
+    "Prepare a focused marketing test with clear weekly revenue checkpoints.",
+]
+
+
 def _parse_perspective(data: dict) -> Perspective:
     return Perspective(
         role=data.get("role", "Analyst"),
         title=data.get("title", "Analysis"),
         content=data.get("content", ""),
     )
+
+
+def _normalize_action_steps(raw_steps: list[str] | None) -> list[str]:
+    steps = [step.strip() for step in (raw_steps or []) if isinstance(step, str) and step.strip()]
+    for fallback_step in DEFAULT_ACTION_STEPS:
+        if len(steps) >= 3:
+            break
+        steps.append(fallback_step)
+    return steps[:4]
 
 
 async def _analyze_single_world(query: str, world: WorldConfig) -> WorldAnalysis:
@@ -92,19 +109,43 @@ async def _analyze_single_world(query: str, world: WorldConfig) -> WorldAnalysis
     return WorldAnalysis(
         world_id=data.get("world_id", world.world_id),
         world_name=data.get("world_name", world.world_name),
-        summary=data.get("summary", ""),
+        summary=data.get("summary", world.description),
         market_perspective=_parse_perspective(data.get("market_perspective", {})),
         risk_perspective=_parse_perspective(data.get("risk_perspective", {})),
         finance_perspective=_parse_perspective(data.get("finance_perspective", {})),
         customer_perspective=_parse_perspective(data.get("customer_perspective", {})),
-        action_steps=data.get("action_steps", []),
+        action_steps=_normalize_action_steps(data.get("action_steps")),
+        debate_takeaway=data.get("debate_takeaway", data.get("summary", world.description)),
     )
 
 
 async def analyze_worlds(query: str, worlds: list[WorldConfig]) -> list[WorldAnalysis]:
     """Stage 2: Run 3 parallel world analyses via GMI Cloud."""
     logger.info(f"Stage 2: Analyzing {len(worlds)} worlds in parallel...")
-    tasks = [_analyze_single_world(query, w) for w in worlds]
-    results = await asyncio.gather(*tasks)
+    results = await analyze_worlds_progressive(query, worlds)
     logger.info("All world analyses complete.")
     return list(results)
+
+
+async def analyze_worlds_progressive(
+    query: str,
+    worlds: list[WorldConfig],
+    on_result=None,
+) -> list[WorldAnalysis]:
+    """Run world analyses in parallel and optionally report each result as it finishes."""
+
+    async def _run(index: int, world: WorldConfig):
+        return index, await _analyze_single_world(query, world)
+
+    tasks = [asyncio.create_task(_run(i, world)) for i, world in enumerate(worlds)]
+    results: list[WorldAnalysis | None] = [None] * len(worlds)
+
+    for task in asyncio.as_completed(tasks):
+        index, result = await task
+        results[index] = result
+        if on_result is not None:
+            maybe_coro = on_result(index, result)
+            if asyncio.iscoroutine(maybe_coro):
+                await maybe_coro
+
+    return [result for result in results if result is not None]

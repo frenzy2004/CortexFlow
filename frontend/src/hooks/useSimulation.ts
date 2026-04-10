@@ -2,40 +2,115 @@
 
 import { useState, useCallback, useRef } from "react";
 import type {
-  SimulationState,
-  SSEStage,
-  SimulationResult,
-  Language,
-  DecompositionResult,
-  WorldResult,
-  SynthesisReport,
   CognitiveLoadScore,
+  DecompositionResult,
+  Language,
+  SimulationMode,
+  SimulationResult,
+  SimulationState,
+  SSEEvent,
+  SSEStage,
+  SynthesisReport,
   WorldAnalysis,
+  WorldConfig,
+  WorldResult,
 } from "../lib/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-const INITIAL_STATE: SimulationState = {
-  status: "idle",
-  currentStage: null,
-  decomposition: null,
-  worlds: [],
-  synthesis: null,
-  error: null,
-};
+function createEmptyWorld(config?: WorldConfig): WorldResult {
+  return {
+    config: config || {
+      world_id: "",
+      world_name: "",
+      description: "",
+      key_variables: {},
+      growth_scenario: "baseline",
+    },
+    analysis: {
+      world_id: config?.world_id || "",
+      world_name: config?.world_name || "",
+      summary: "",
+      market_perspective: { role: "Market Expert", title: "", content: "" },
+      risk_perspective: { role: "Regulatory Advisor", title: "", content: "" },
+      finance_perspective: { role: "Financial Analyst", title: "", content: "" },
+      customer_perspective: { role: "Target Customer", title: "", content: "" },
+      action_steps: [],
+      debate_takeaway: "",
+    },
+    cli_score: {
+      world_id: config?.world_id || "",
+      dimensions: [],
+      composite_score: 0,
+      zone: "green",
+      recommendation: "",
+    },
+    forecast: {
+      historical: [],
+      point_forecast: [],
+      p10: [],
+      p50: [],
+      p90: [],
+      mean: [],
+      dates_historical: [],
+      dates_forecast: [],
+      total_revenue: 0,
+      best_case_total: 0,
+      worst_case_total: 0,
+      peak_daily: 0,
+      risk_score: 0,
+      source: "fallback_json",
+    },
+    stress_tests: [],
+  };
+}
+
+function createInitialState(mode: SimulationMode = "demo"): SimulationState {
+  return {
+    status: "idle",
+    currentStage: null,
+    mode,
+    decomposition: null,
+    worlds: [],
+    synthesis: null,
+    error: null,
+    lastMessage: null,
+  };
+}
+
+function mergeWorldAnalysis(world: WorldResult, analysis: WorldAnalysis): WorldResult {
+  return {
+    ...world,
+    analysis,
+    config: world.config.world_id ? world.config : {
+      world_id: analysis.world_id,
+      world_name: analysis.world_name,
+      description: "",
+      key_variables: {},
+      growth_scenario: "baseline",
+    },
+  };
+}
+
+function mergeCliScore(world: WorldResult, cliScore: CognitiveLoadScore): WorldResult {
+  return {
+    ...world,
+    cli_score: cliScore,
+  };
+}
 
 export function useSimulation() {
-  const [state, setState] = useState<SimulationState>(INITIAL_STATE);
+  const [state, setState] = useState<SimulationState>(createInitialState());
   const abortRef = useRef<AbortController | null>(null);
 
   const reset = useCallback(() => {
     if (abortRef.current) {
       abortRef.current.abort();
     }
-    setState(INITIAL_STATE);
+    setState(createInitialState());
   }, []);
 
-  const simulate = useCallback(async (query: string, language: Language) => {
+  const simulate = useCallback(async (query: string, language: Language, mode: SimulationMode) => {
     if (abortRef.current) {
       abortRef.current.abort();
     }
@@ -44,16 +119,17 @@ export function useSimulation() {
     abortRef.current = controller;
 
     setState({
-      ...INITIAL_STATE,
+      ...createInitialState(mode),
       status: "running",
       currentStage: "decomposing",
+      lastMessage: mode === "demo" ? "Running the stage-ready batik demo." : "Starting live analysis...",
     });
 
     try {
       const response = await fetch(`${API_URL}/api/simulate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, language }),
+        body: JSON.stringify({ query, language, mode }),
         signal: controller.signal,
       });
 
@@ -62,84 +138,88 @@ export function useSimulation() {
       }
 
       const reader = response.body?.getReader();
-      if (!reader) throw new Error("No response body");
+      if (!reader) {
+        throw new Error("No response body");
+      }
 
       const decoder = new TextDecoder();
       let buffer = "";
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
 
         for (const line of lines) {
-          if (!line.startsWith("data:")) continue;
+          if (!line.startsWith("data:")) {
+            continue;
+          }
           const raw = line.slice(5).trim();
-          if (!raw || raw === "[DONE]") continue;
+          if (!raw || raw === "[DONE]") {
+            continue;
+          }
 
           try {
-            const event = JSON.parse(raw);
+            const event = JSON.parse(raw) as SSEEvent;
             const stage = event.stage as SSEStage;
 
             setState((prev) => {
-              const next = { ...prev, currentStage: stage };
+              const next: SimulationState = {
+                ...prev,
+                currentStage: stage,
+                lastMessage: event.message || prev.lastMessage,
+              };
+
+              if (event.data?.mode) {
+                next.mode = event.data.mode;
+              }
 
               if (stage === "decomposing" && event.data?.decomposition) {
-                next.decomposition = event.data.decomposition as DecompositionResult;
+                const decomposition = event.data.decomposition as DecompositionResult;
+                next.decomposition = decomposition;
+                next.worlds = decomposition.worlds.map((config) => createEmptyWorld(config));
+              }
+
+              if (event.data?.world_partial) {
+                const { index, analysis } = event.data.world_partial;
+                next.worlds = prev.worlds.map((world, worldIndex) =>
+                  worldIndex === index ? mergeWorldAnalysis(world, analysis) : world
+                );
               }
 
               if (stage === "analyzing_worlds" && event.data?.analyses) {
                 const analyses = event.data.analyses as WorldAnalysis[];
-                next.worlds = analyses.map((a: WorldAnalysis, i: number) => ({
-                  config: prev.decomposition?.worlds[i] || {
-                    world_id: a.world_id,
-                    world_name: a.world_name,
-                    description: "",
-                    key_variables: {},
-                    growth_scenario: "baseline",
-                  },
-                  analysis: a,
-                  cli_score: {
-                    world_id: a.world_id,
-                    dimensions: [],
-                    composite_score: 0,
-                    zone: "green" as const,
-                    recommendation: "",
-                  },
-                  forecast: {
-                    historical: [],
-                    point_forecast: [],
-                    p10: [],
-                    p50: [],
-                    p90: [],
-                    mean: [],
-                    dates_historical: [],
-                    dates_forecast: [],
-                    total_revenue: 0,
-                    best_case_total: 0,
-                    worst_case_total: 0,
-                    peak_daily: 0,
-                    risk_score: 0,
-                  },
-                }));
+                next.worlds = analyses.map((analysis, index) =>
+                  mergeWorldAnalysis(prev.worlds[index] || createEmptyWorld(prev.decomposition?.worlds[index]), analysis)
+                );
+              }
+
+              if (event.data?.cli_partial) {
+                const { index, score } = event.data.cli_partial;
+                next.worlds = prev.worlds.map((world, worldIndex) =>
+                  worldIndex === index ? mergeCliScore(world, score) : world
+                );
               }
 
               if (stage === "scoring" && event.data?.cli_scores) {
                 const scores = event.data.cli_scores as CognitiveLoadScore[];
-                next.worlds = prev.worlds.map((w: WorldResult, i: number) => ({
-                  ...w,
-                  cli_score: scores[i] || w.cli_score,
-                }));
+                next.worlds = prev.worlds.map((world, index) =>
+                  mergeCliScore(world, scores[index] || world.cli_score)
+                );
               }
 
               if (stage === "done" && event.data) {
                 const final = event.data as SimulationResult;
                 next.status = "done";
+                next.mode = final.mode;
                 next.worlds = final.worlds;
-                next.synthesis = final.synthesis;
+                next.synthesis = final.synthesis as SynthesisReport;
+                next.error = null;
               }
 
               if (stage === "error") {
@@ -150,16 +230,19 @@ export function useSimulation() {
               return next;
             });
           } catch {
-            // skip malformed SSE lines
+            // Skip malformed SSE lines.
           }
         }
       }
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === "AbortError") return;
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === "AbortError") {
+        return;
+      }
+
       setState((prev) => ({
         ...prev,
         status: "error",
-        error: err instanceof Error ? err.message : "Connection failed.",
+        error: error instanceof Error ? error.message : "Connection failed.",
       }));
     }
   }, []);

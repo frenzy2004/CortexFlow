@@ -12,9 +12,15 @@ class Language(str, Enum):
     ZH = "zh"
 
 
+class SimulationMode(str, Enum):
+    LIVE = "live"
+    DEMO = "demo"
+
+
 class SimulationRequest(BaseModel):
     query: str = Field(..., min_length=10, max_length=2000)
     language: Language = Language.EN
+    mode: SimulationMode = SimulationMode.LIVE
 
 
 # --- Stage 1: Decomposition ---
@@ -52,6 +58,7 @@ class WorldAnalysis(BaseModel):
     finance_perspective: Perspective
     customer_perspective: Perspective
     action_steps: list[str]
+    debate_takeaway: str
 
 
 # --- Stage 3: Cognitive Load ---
@@ -90,6 +97,14 @@ class ForecastData(BaseModel):
     worst_case_total: float
     peak_daily: float
     risk_score: float
+    source: str
+
+
+class StressTestResult(BaseModel):
+    label: str
+    revenue_delta: float
+    risk_delta: float
+    summary: str
 
 
 # --- Stage 4: Synthesis ---
@@ -110,10 +125,12 @@ class WorldResult(BaseModel):
     analysis: WorldAnalysis
     cli_score: CognitiveLoadScore
     forecast: ForecastData
+    stress_tests: list[StressTestResult]
 
 class SimulationResult(BaseModel):
     query: str
     language: Language
+    mode: SimulationMode
     worlds: list[WorldResult]
     synthesis: SynthesisReport
 
