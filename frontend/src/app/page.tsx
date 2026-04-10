@@ -106,7 +106,7 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-gray-800 px-6 py-4 text-center text-xs text-gray-600">
-        ForkCast — Powered by GLM-5.1 via Z.ai + GMI Cloud &middot; TimesFM
+        ForkCast — Powered by GMI Cloud LLMs &middot; TimesFM
         2.5 Forecasting &middot; TRIBE v2 Cognitive Load Framework
       </footer>
     </main>

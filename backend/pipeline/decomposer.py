@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
-from config import zai_client, ZAI_MODEL, call_llm
+from config import llm_client, LLM_MODEL, call_llm
 from models.schemas import DecompositionResult, WorldConfig
 
 logger = logging.getLogger(__name__)
@@ -48,8 +48,8 @@ async def decompose_scenario(query: str) -> DecompositionResult:
     logger.info("Stage 1: Decomposing scenario...")
 
     response = await call_llm(
-        zai_client,
-        model=ZAI_MODEL,
+        llm_client,
+        model=LLM_MODEL,
         messages=[
             {"role": "system", "content": "You are a precise JSON generator. Output only valid JSON, no markdown fences."},
             {"role": "user", "content": DECOMPOSE_PROMPT.format(query=query)},
