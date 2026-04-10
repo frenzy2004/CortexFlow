@@ -57,8 +57,11 @@ export default function InputPanel({ onSubmit, isLoading }: Props) {
       <div className="rounded-[28px] border border-white/12 bg-white/6 p-6 shadow-[0_24px_80px_rgba(10,20,30,0.35)] backdrop-blur">
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-3">
+            <span className="rounded-full border border-teal-300/25 bg-teal-300/10 px-3 py-1 text-[11px] uppercase tracking-[0.24em] text-teal-100">
+              GMI Cloud + GLM
+            </span>
             <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-[11px] uppercase tracking-[0.24em] text-amber-100">
-              Hackathon Demo Build
+              ASEAN Merchant Productivity App
             </span>
             <span className="text-sm text-slate-300">
               Three futures. Quantified forecasts. Stress-tested recommendation.
@@ -71,8 +74,8 @@ export default function InputPanel({ onSubmit, isLoading }: Props) {
                 Fork the future before you spend the budget.
               </h3>
               <p className="max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
-                Start with the batik seller story for a guaranteed demo, or switch to live mode to run the current
-                three-world pipeline against your own expansion question.
+                Start with the batik seller benchmark replay for a reliable roadshow, or switch to live mode to run the
+                current three-world workflow through GMI Cloud on your own expansion question.
               </p>
             </div>
 
@@ -90,13 +93,13 @@ export default function InputPanel({ onSubmit, isLoading }: Props) {
                 <ModeButton
                   active={mode === "demo"}
                   label="Demo"
-                  description="Safe fixture"
+                  description="Benchmark replay"
                   onClick={() => setMode("demo")}
                 />
                 <ModeButton
                   active={mode === "live"}
                   label="Live"
-                  description="3 real calls"
+                  description="3 live calls"
                   onClick={() => setMode("live")}
                 />
               </div>
@@ -127,7 +130,7 @@ export default function InputPanel({ onSubmit, isLoading }: Props) {
               className="rounded-2xl border border-teal-300/25 bg-teal-300/10 px-4 py-3 text-left text-sm text-teal-50 transition hover:border-teal-200/50 hover:bg-teal-300/14"
             >
               <div className="font-medium">Load batik demo</div>
-              <div className="mt-1 text-xs text-teal-100/80">Instant stage-ready scenario.</div>
+              <div className="mt-1 text-xs text-teal-100/80">Stage-ready benchmark replay for judging.</div>
             </button>
           </div>
 

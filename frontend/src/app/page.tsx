@@ -23,11 +23,16 @@ export default function Home() {
               </div>
               <div>
                 <h1 className="text-xl font-semibold text-white">ForkCast</h1>
-                <p className="text-sm text-slate-400">Parallel Futures Decision Simulator for ASEAN expansion bets.</p>
+                <p className="text-sm text-slate-400">
+                  Lightweight ASEAN merchant decision app powered by GMI Cloud + GLM-backed world analysis.
+                </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full border border-teal-300/20 bg-teal-300/10 px-4 py-2 text-xs uppercase tracking-[0.2em] text-teal-100">
+                GMI Cloud + GLM
+              </span>
               <span className="rounded-full border border-white/10 bg-white/6 px-4 py-2 text-xs uppercase tracking-[0.2em] text-slate-300">
                 {state.mode === "demo" ? "Demo Mode" : "Live Mode"}
               </span>
@@ -62,9 +67,27 @@ export default function Home() {
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-                  <StatusCard label="Mode" value={state.mode === "demo" ? "Stage-ready demo" : "Live pipeline"} />
+                  <StatusCard label="Mode" value={state.mode === "demo" ? "Benchmark replay" : "Live pipeline"} />
                   <StatusCard label="Stage" value={state.currentStage ? state.currentStage.replaceAll("_", " ") : "waiting"} />
                   <StatusCard label="Worlds" value={state.worlds.length ? String(state.worlds.length) : "3"} />
+                </div>
+              </div>
+
+              <div className="mt-5 grid gap-3 lg:grid-cols-2">
+                <div className="rounded-[22px] border border-teal-300/15 bg-teal-300/8 p-4">
+                  <div className="text-xs uppercase tracking-[0.2em] text-teal-100/80">Model provenance</div>
+                  <p className="mt-2 text-sm leading-6 text-slate-200">
+                    ForkCast routes its decision workflow through GMI Cloud APIs, with GLM-backed world analysis shaping
+                    the three expansion paths.
+                  </p>
+                </div>
+                <div className="rounded-[22px] border border-white/10 bg-white/4 p-4">
+                  <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Reliability note</div>
+                  <p className="mt-2 text-sm leading-6 text-slate-200">
+                    {state.mode === "demo"
+                      ? "Demo mode is a stage-ready replay of a precomputed benchmark scenario so the roadshow stays reliable under pressure."
+                      : "Live mode runs the current three-world workflow on your question. If upstream calls fail, ForkCast falls back to the benchmark replay."}
+                  </p>
                 </div>
               </div>
             </div>
@@ -77,7 +100,7 @@ export default function Home() {
               </div>
             )}
 
-            {state.worlds.length > 0 && <WorldGrid worlds={state.worlds} />}
+            {state.worlds.length > 0 && <WorldGrid worlds={state.worlds} mode={state.mode} />}
 
             {state.status === "done" && state.worlds.length > 0 && (
               <ComparisonTable worlds={state.worlds} synthesis={state.synthesis} />
@@ -88,7 +111,8 @@ export default function Home() {
         )}
 
         <footer className="mt-auto px-2 pt-6 text-center text-xs text-slate-500">
-          ForkCast pairs scenario design, quantified forecasts, and stress-tested decision support for a pitch that can survive demo day.
+          ForkCast pairs GMI Cloud APIs, GLM-backed world analysis, quantified forecasts, and stress-tested decision
+          support for a demo that can survive judge day.
         </footer>
       </div>
     </main>

@@ -1,6 +1,6 @@
 "use client";
 
-import type { WorldResult } from "../lib/types";
+import type { SimulationMode, WorldResult } from "../lib/types";
 import CLIBadge from "./CLIBadge";
 import CLIDimensionList from "./CLIDimensionList";
 import ForecastChart from "./ForecastChart";
@@ -36,23 +36,24 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
-function sourceLabel(source: WorldResult["forecast"]["source"]): string {
+function sourceLabel(mode: SimulationMode, source: WorldResult["forecast"]["source"]): string {
   switch (source) {
     case "timesfm_live":
-      return "Live TimesFM";
+      return "Live TimesFM forecast";
     case "statistical_fallback":
-      return "Stat fallback";
+      return mode === "demo" ? "Estimated demo forecast" : "Estimated baseline forecast";
     default:
-      return "Prepared fallback";
+      return mode === "demo" ? "Demo benchmark forecast" : "Prepared market baseline";
   }
 }
 
 interface Props {
   world: WorldResult;
   index: number;
+  mode: SimulationMode;
 }
 
-export default function WorldCard({ world, index }: Props) {
+export default function WorldCard({ world, index, mode }: Props) {
   const colors = WORLD_COLORS[index] || WORLD_COLORS[0];
   const title = world.config.world_name || world.analysis.world_name || `World ${index + 1}`;
   const summary = world.analysis.summary || world.config.description || "Building this world...";
@@ -97,7 +98,7 @@ export default function WorldCard({ world, index }: Props) {
           <MetricCard label="90-day revenue" value={hasForecast ? formatCurrency(world.forecast.total_revenue) : "Pending"} />
           <MetricCard label="Worst case" value={hasForecast ? formatCurrency(world.forecast.worst_case_total) : "Pending"} />
           <MetricCard label="Upside spread" value={hasForecast ? formatCurrency(forecastSpread) : "Pending"} />
-          <MetricCard label="Forecast source" value={hasForecast ? sourceLabel(world.forecast.source) : "Loading"} />
+          <MetricCard label="Forecast source" value={hasForecast ? sourceLabel(mode, world.forecast.source) : "Loading"} />
         </div>
 
         <div className="rounded-[24px] border border-white/8 bg-white/4 p-3">

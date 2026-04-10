@@ -136,6 +136,10 @@ export interface SSEEvent {
     decomposition?: DecompositionResult;
     analyses?: WorldAnalysis[];
     cli_scores?: CognitiveLoadScore[];
+    forecast_partial?: {
+      index: number;
+      forecast: ForecastData;
+    };
     world_partial?: {
       index: number;
       analysis: WorldAnalysis;
@@ -143,6 +147,7 @@ export interface SSEEvent {
     cli_partial?: {
       index: number;
       score: CognitiveLoadScore;
+      stress_tests?: StressTestResult[];
     };
   } & Partial<SimulationResult>;
   message?: string;

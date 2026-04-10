@@ -5,7 +5,7 @@ import type { SSEStage } from "../lib/types";
 const STAGES: { id: SSEStage; label: string }[] = [
   { id: "decomposing", label: "Decompose" },
   { id: "analyzing_worlds", label: "Debate" },
-  { id: "scoring", label: "Score" },
+  { id: "scoring", label: "Forecast + Score" },
   { id: "synthesizing", label: "Recommend" },
   { id: "done", label: "Ready" },
 ];

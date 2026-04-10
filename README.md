@@ -1,12 +1,13 @@
 # ForkCast
 
-ForkCast is a parallel futures simulator for ASEAN expansion decisions. It compares three strategic paths, adds quantified 90-day forecasts, scores cognitive load, stress-tests each path, and finishes with a judge-friendly recommendation.
+ForkCast is a lightweight ASEAN merchant decision app for expansion planning. It compares three strategic paths, adds quantified 90-day forecasts, scores cognitive load, stress-tests each path, and finishes with a judge-friendly recommendation.
 
 ## What ships now
 
-- **Demo mode**: a committed batik seller scenario that always streams end-to-end without any external model dependency
+- **Demo mode**: a committed batik seller benchmark replay that always streams end-to-end for reliable judging
 - **Live mode**: the existing 3-world pipeline with one analysis call per world
 - **Forecast safety**: live TimesFM is optional; the app falls back to prepared JSON or deterministic statistical forecasts
+- **Sponsor-visible workflow**: live calls run through GMI Cloud APIs, with GLM-backed world analysis at the core
 - **Hackathon UI**: batik-first landing experience, progressive world reveal, CLI breakdowns, stress tests, and a final winner table
 
 ## Quick start
@@ -35,8 +36,15 @@ Open `http://localhost:3000`.
 
 ## Modes
 
-- **Demo**: recommended for presentations; runs the committed batik fixture and always completes
-- **Live**: runs the current decomposition -> 3 world analyses -> CLI scoring -> synthesis flow; if upstream model calls fail, the API automatically switches to the stage-ready demo
+- **Demo**: recommended for presentations; replays the committed batik benchmark scenario and always completes
+- **Live**: runs the current decomposition -> 3 world analyses -> CLI scoring -> synthesis flow; if upstream model calls fail, the API automatically switches to the benchmark replay
+
+## Hackathon fit
+
+- **Product form**: lightweight app for ASEAN merchant decision-making
+- **GMI Cloud usage**: the live reasoning pipeline is routed through GMI Cloud APIs
+- **GLM usage**: world analysis calls use GLM via GMI Cloud
+- **Roadshow safety**: demo mode is intentionally precomputed so the story remains reliable on stage
 
 ## Environment variables
 

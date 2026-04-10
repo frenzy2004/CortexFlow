@@ -62,7 +62,13 @@ SCENARIO_MAP = {
     "world_c": "dual",
 }
 
-DEMO_STEP_DELAY = 0.12
+# Demo mode is intentionally paced so judges can absorb each reveal.
+DEMO_INITIAL_DELAY = 0.35
+DEMO_WORLD_DELAY = 0.50
+DEMO_STAGE_DELAY = 0.20
+DEMO_FORECAST_DELAY = 0.40
+DEMO_CLI_DELAY = 0.35
+DEMO_SYNTH_DELAY = 0.40
 
 
 def _sse_event(stage: str, data: dict | None = None, message: str | None = None):
@@ -112,8 +118,19 @@ async def _stream_demo_result(
         forecast_cache,
         explicit_map=fixture.get("world_forecast_map"),
     )
+    result = build_simulation_result(
+        query=fixture["query"],
+        language=request.language,
+        mode=SimulationMode.DEMO,
+        decomposition=decomposition,
+        analyses=analyses,
+        cli_scores=cli_scores,
+        synthesis=synthesis,
+        forecast_cache=forecast_cache,
+        world_forecast_map=world_forecast_map,
+    )
 
-    intro_message = fallback_reason or "Running the stage-ready batik demo."
+    intro_message = fallback_reason or "Replaying the stage-ready batik benchmark."
     yield _sse_event(
         SSEStage.DECOMPOSING.value,
         data={
@@ -122,14 +139,14 @@ async def _stream_demo_result(
         },
         message=intro_message,
     )
-    await asyncio.sleep(DEMO_STEP_DELAY)
+    await asyncio.sleep(DEMO_INITIAL_DELAY)
 
     yield _sse_event(
         SSEStage.ANALYZING_WORLDS.value,
-        message="Loading the three prepared futures...",
+        message="Replaying three benchmark futures, one path at a time...",
     )
     for index, analysis in enumerate(analyses):
-        await asyncio.sleep(DEMO_STEP_DELAY)
+        await asyncio.sleep(DEMO_WORLD_DELAY)
         yield _sse_event(
             SSEStage.ANALYZING_WORLDS.value,
             data={
@@ -144,51 +161,59 @@ async def _stream_demo_result(
     yield _sse_event(
         SSEStage.ANALYZING_WORLDS.value,
         data={"analyses": [analysis.model_dump() for analysis in analyses]},
-        message="All world debates are ready.",
+        message="All benchmark world debates are ready.",
     )
-    await asyncio.sleep(DEMO_STEP_DELAY)
+    await asyncio.sleep(DEMO_STAGE_DELAY)
 
     yield _sse_event(
         SSEStage.SCORING.value,
-        message="Scoring cognitive load across all paths...",
+        message="Loading benchmark forecast curves for each path...",
     )
+    for index, world in enumerate(result.worlds):
+        await asyncio.sleep(DEMO_FORECAST_DELAY)
+        yield _sse_event(
+            SSEStage.SCORING.value,
+            data={
+                "forecast_partial": {
+                    "index": index,
+                    "forecast": world.forecast.model_dump(),
+                }
+            },
+            message=f"Benchmark forecast ready for {world.analysis.world_name}.",
+        )
+
+    yield _sse_event(
+        SSEStage.SCORING.value,
+        message="Forecast benchmarks are ready. Now scoring decision load and stress response...",
+    )
+    await asyncio.sleep(DEMO_STAGE_DELAY)
+
     for index, score in enumerate(cli_scores):
-        await asyncio.sleep(DEMO_STEP_DELAY)
+        await asyncio.sleep(DEMO_CLI_DELAY)
         yield _sse_event(
             SSEStage.SCORING.value,
             data={
                 "cli_partial": {
                     "index": index,
                     "score": score.model_dump(),
+                    "stress_tests": [test.model_dump() for test in result.worlds[index].stress_tests],
                 }
             },
-            message=f"Cognitive load scored for {analyses[index].world_name}.",
+            message=f"Decision load ready for {analyses[index].world_name}.",
         )
 
     yield _sse_event(
         SSEStage.SCORING.value,
         data={"cli_scores": [score.model_dump() for score in cli_scores]},
-        message="All cognitive load scores are ready.",
+        message="All decision-load scores are ready.",
     )
-    await asyncio.sleep(DEMO_STEP_DELAY)
+    await asyncio.sleep(DEMO_STAGE_DELAY)
 
     yield _sse_event(
         SSEStage.SYNTHESIZING.value,
-        message="Writing the final recommendation...",
+        message="Finalizing the benchmark recommendation...",
     )
-    await asyncio.sleep(DEMO_STEP_DELAY)
-
-    result = build_simulation_result(
-        query=fixture["query"],
-        language=request.language,
-        mode=SimulationMode.DEMO,
-        decomposition=decomposition,
-        analyses=analyses,
-        cli_scores=cli_scores,
-        synthesis=synthesis,
-        forecast_cache=forecast_cache,
-        world_forecast_map=world_forecast_map,
-    )
+    await asyncio.sleep(DEMO_SYNTH_DELAY)
 
     yield _sse_event(
         SSEStage.DONE.value,

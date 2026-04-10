@@ -99,6 +99,13 @@ function mergeCliScore(world: WorldResult, cliScore: CognitiveLoadScore): WorldR
   };
 }
 
+function mergeForecast(world: WorldResult, forecast: WorldResult["forecast"]): WorldResult {
+  return {
+    ...world,
+    forecast,
+  };
+}
+
 export function useSimulation() {
   const [state, setState] = useState<SimulationState>(createInitialState());
   const abortRef = useRef<AbortController | null>(null);
@@ -122,7 +129,7 @@ export function useSimulation() {
       ...createInitialState(mode),
       status: "running",
       currentStage: "decomposing",
-      lastMessage: mode === "demo" ? "Running the stage-ready batik demo." : "Starting live analysis...",
+      lastMessage: mode === "demo" ? "Loading the batik benchmark replay..." : "Starting live analysis...",
     });
 
     try {
@@ -192,6 +199,13 @@ export function useSimulation() {
                 );
               }
 
+              if (event.data?.forecast_partial) {
+                const { index, forecast } = event.data.forecast_partial;
+                next.worlds = prev.worlds.map((world, worldIndex) =>
+                  worldIndex === index ? mergeForecast(world, forecast) : world
+                );
+              }
+
               if (stage === "analyzing_worlds" && event.data?.analyses) {
                 const analyses = event.data.analyses as WorldAnalysis[];
                 next.worlds = analyses.map((analysis, index) =>
@@ -200,9 +214,14 @@ export function useSimulation() {
               }
 
               if (event.data?.cli_partial) {
-                const { index, score } = event.data.cli_partial;
+                const { index, score, stress_tests } = event.data.cli_partial;
                 next.worlds = prev.worlds.map((world, worldIndex) =>
-                  worldIndex === index ? mergeCliScore(world, score) : world
+                  worldIndex === index
+                    ? {
+                        ...mergeCliScore(world, score),
+                        stress_tests: stress_tests || world.stress_tests,
+                      }
+                    : world
                 );
               }
 
