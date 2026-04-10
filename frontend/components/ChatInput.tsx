@@ -11,7 +11,7 @@ interface ChatInputProps {
 const EXAMPLE_QUESTIONS = [
   "Will Shopee's GMV in Vietnam grow >20% this quarter?",
   "Is TikTok Shop poised to overtake Lazada in Thailand by end of 2026?",
-  "Will SEA cross-border e-commerce tariff reforms boost Shopify merchants in SEA?",
+  "Will SEA cross-border tariff reforms boost Shopify merchants?",
 ];
 
 export default function ChatInput({ onSubmit, disabled = false }: ChatInputProps) {
@@ -33,10 +33,10 @@ export default function ChatInput({ onSubmit, disabled = false }: ChatInputProps
   };
 
   return (
-    <div className="border-t border-gray-800 bg-gray-950 px-4 py-4">
+    <div className="border-t border-[#1e1c18] bg-[#0c0b09] px-4 py-4">
       {/* Example questions */}
       {!disabled && value === "" && (
-        <div className="flex flex-wrap gap-2 mb-3 justify-center">
+        <div className="flex flex-wrap gap-2 mb-4 justify-center">
           {EXAMPLE_QUESTIONS.map((q) => (
             <button
               key={q}
@@ -44,8 +44,9 @@ export default function ChatInput({ onSubmit, disabled = false }: ChatInputProps
                 setValue(q);
                 textareaRef.current?.focus();
               }}
-              className="text-xs px-3 py-1.5 rounded-full border border-gray-700 text-gray-400
-                         hover:border-gray-500 hover:text-gray-200 transition-colors"
+              className="text-[10px] font-mono-brand px-3 py-1.5 border border-[#272320] text-neutral-600
+                         hover:border-neutral-700 hover:text-neutral-400 transition-colors rounded-sm
+                         tracking-wide"
             >
               {q}
             </button>
@@ -64,11 +65,11 @@ export default function ChatInput({ onSubmit, disabled = false }: ChatInputProps
             placeholder="Ask a SEA e-commerce forecast question…"
             disabled={disabled}
             rows={1}
-            className="w-full resize-none rounded-xl border border-gray-700 bg-gray-900
-                       px-4 py-3 pr-12 text-sm text-gray-100 placeholder-gray-500
-                       focus:border-gray-500 focus:outline-none focus:ring-1 focus:ring-gray-500
-                       disabled:opacity-50 disabled:cursor-not-allowed
-                       max-h-40 overflow-y-auto"
+            className="w-full resize-none border border-[#272320] bg-[#111009] rounded-sm
+                       px-4 py-3 pr-3 text-sm text-neutral-200 placeholder-neutral-700
+                       focus:border-neutral-600 focus:outline-none
+                       disabled:opacity-40 disabled:cursor-not-allowed
+                       max-h-40 overflow-y-auto font-sans"
             style={{ minHeight: "48px" }}
             onInput={(e) => {
               const el = e.currentTarget;
@@ -81,21 +82,21 @@ export default function ChatInput({ onSubmit, disabled = false }: ChatInputProps
         <button
           onClick={handleSubmit}
           disabled={disabled || !value.trim()}
-          className="flex-shrink-0 h-12 w-12 rounded-xl bg-indigo-600 hover:bg-indigo-500
-                     disabled:bg-gray-800 disabled:cursor-not-allowed
+          className="flex-shrink-0 h-12 w-12 rounded-sm bg-amber-600 hover:bg-amber-500
+                     disabled:bg-[#1a1814] disabled:cursor-not-allowed
                      flex items-center justify-center transition-colors"
           aria-label="Send"
         >
           {disabled ? (
-            <Loader2 className="h-5 w-5 text-gray-400 animate-spin" />
+            <Loader2 className="h-4 w-4 text-neutral-600 animate-spin" />
           ) : (
-            <Send className="h-5 w-5 text-white" />
+            <Send className="h-4 w-4 text-neutral-900" />
           )}
         </button>
       </div>
 
-      <p className="text-center text-xs text-gray-600 mt-2">
-        Powered by GLM 5.1 · Multi-agent debate · SEA e-commerce forecasting
+      <p className="text-center text-[9px] text-neutral-700 font-mono-brand tracking-widest uppercase mt-3">
+        Multi-agent debate · GLM 5.1 · SEA e-commerce
       </p>
     </div>
   );

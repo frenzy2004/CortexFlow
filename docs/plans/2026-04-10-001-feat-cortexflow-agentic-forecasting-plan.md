@@ -1,7 +1,7 @@
 ---
 title: "feat: CortexFlow Agentic Forecasting App"
 type: feat
-status: active
+status: completed
 date: 2026-04-10
 origin: docs/brainstorms/2026-04-10-cortexflow-agentic-forecasting-requirements.md
 ---

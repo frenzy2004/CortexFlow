@@ -13,18 +13,16 @@ export default function Home() {
     const userId = `user-${Date.now()}`;
     const assistantId = `assistant-${Date.now() + 1}`;
 
-    // Add user message
     const userMsg: Message = {
       id: userId,
       role: "user",
       content: question,
     };
 
-    // Add assistant placeholder — ForecastResponse will self-manage streaming
     const assistantMsg: Message = {
       id: assistantId,
       role: "assistant",
-      content: question, // passed to ForecastResponse as the question to forecast
+      content: question,
       isStreaming: true,
     };
 
@@ -33,25 +31,32 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="flex flex-col h-screen bg-gray-950">
+    <div className="flex flex-col h-screen bg-[#0c0b09]">
       {/* Header */}
-      <header className="flex-shrink-0 border-b border-gray-800 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">
-            CF
+      <header className="flex-shrink-0 border-b border-[#1e1c18] px-6 py-3.5 flex items-center justify-between">
+        <div className="flex items-center gap-3.5">
+          {/* Brand mark — stacked amber bars */}
+          <div className="flex items-end gap-[3px] pb-0.5">
+            <div className="w-[3px] h-4 bg-amber-500 rounded-sm" />
+            <div className="w-[3px] h-6 bg-amber-500 rounded-sm" />
+            <div className="w-[3px] h-3 bg-amber-500/50 rounded-sm" />
           </div>
           <div>
-            <h1 className="text-sm font-semibold text-gray-100">CortexFlow</h1>
-            <p className="text-xs text-gray-500">Agentic Forecasting · SEA E-Commerce</p>
+            <h1 className="font-serif text-[15px] font-semibold text-neutral-100 leading-none tracking-tight">
+              CortexFlow
+            </h1>
+            <p className="text-[9px] text-neutral-600 mt-0.5 tracking-[0.15em] uppercase font-mono-brand">
+              SEA Market Intelligence
+            </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs px-2 py-1 rounded-full bg-indigo-950 border border-indigo-800 text-indigo-300">
-            Powered by GLM 5.1
+          <span className="text-[10px] px-2.5 py-1 rounded border border-amber-900/60 text-amber-600/80 bg-amber-950/20 font-mono-brand tracking-wider">
+            GLM 5.1
           </span>
-          <span className="text-xs px-2 py-1 rounded-full bg-gray-900 border border-gray-700 text-gray-400">
-            Bull 🐂 vs Bear 🐻
+          <span className="text-[10px] px-2.5 py-1 rounded border border-[#272320] text-neutral-600 font-mono-brand">
+            Bull · Bear
           </span>
         </div>
       </header>

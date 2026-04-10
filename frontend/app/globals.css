@@ -4,28 +4,61 @@
 
 @layer base {
   html {
-    @apply bg-gray-950 text-gray-100;
+    background: #0c0b09;
+    color: #f0ebe0;
   }
 
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 4px;
+    height: 4px;
   }
   ::-webkit-scrollbar-track {
-    @apply bg-gray-900;
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-gray-700 rounded;
+    background: #2a2520;
+    border-radius: 2px;
   }
 }
 
 @layer utilities {
+  .font-serif {
+    font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  }
+
+  .font-mono-brand {
+    font-family: var(--font-mono), "Courier New", monospace;
+  }
+
   .animate-thinking {
-    animation: thinking 1.5s ease-in-out infinite;
+    animation: thinking 2s ease-in-out infinite;
   }
 
   @keyframes thinking {
-    0%, 100% { opacity: 0.5; }
-    50% { opacity: 1; }
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.85; }
+  }
+
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 0.4s ease-out forwards;
+  }
+
+  @keyframes bar-expand {
+    from { width: 0%; }
+  }
+
+  .animate-bar-expand {
+    animation: bar-expand 1.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }
 }

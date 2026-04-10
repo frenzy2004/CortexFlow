@@ -14,33 +14,29 @@ const AGENT_CONFIG: Record<AgentName, {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   accentClass: string;
-  headerClass: string;
   borderClass: string;
   bgClass: string;
 }> = {
   bull_agent: {
-    label: "🐂 Bull Analyst",
+    label: "Bull Analyst",
     icon: TrendingUp,
-    accentClass: "text-green-400",
-    headerClass: "bg-green-950/40",
-    borderClass: "border-green-900",
-    bgClass: "bg-green-950/20",
+    accentClass: "text-emerald-500",
+    borderClass: "border-l-2 border-emerald-700",
+    bgClass: "bg-emerald-950/10",
   },
   bear_agent: {
-    label: "🐻 Bear Analyst",
+    label: "Bear Analyst",
     icon: TrendingDown,
-    accentClass: "text-red-400",
-    headerClass: "bg-red-950/40",
-    borderClass: "border-red-900",
-    bgClass: "bg-red-950/20",
+    accentClass: "text-rose-500",
+    borderClass: "border-l-2 border-rose-800",
+    bgClass: "bg-rose-950/10",
   },
   synthesizer: {
-    label: "⚖️ Synthesizer",
+    label: "Synthesizer",
     icon: Cpu,
-    accentClass: "text-yellow-400",
-    headerClass: "bg-yellow-950/40",
-    borderClass: "border-yellow-900",
-    bgClass: "bg-yellow-950/20",
+    accentClass: "text-amber-500",
+    borderClass: "border-l-2 border-amber-700",
+    bgClass: "bg-amber-950/10",
   },
 };
 
@@ -48,25 +44,25 @@ function StatusBadge({ status }: { status: AgentState["status"] }) {
   if (status === "idle") return null;
   if (status === "running") {
     return (
-      <span className="flex items-center gap-1 text-xs text-blue-400">
-        <Loader2 className="h-3 w-3 animate-spin" />
-        Running
+      <span className="flex items-center gap-1 text-[10px] text-neutral-500 font-mono-brand">
+        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+        running
       </span>
     );
   }
   if (status === "complete") {
     return (
-      <span className="flex items-center gap-1 text-xs text-green-400">
-        <CheckCircle2 className="h-3 w-3" />
-        Done
+      <span className="flex items-center gap-1 text-[10px] text-emerald-700 font-mono-brand">
+        <CheckCircle2 className="h-2.5 w-2.5" />
+        done
       </span>
     );
   }
   if (status === "error") {
     return (
-      <span className="flex items-center gap-1 text-xs text-red-400">
-        <AlertCircle className="h-3 w-3" />
-        Error
+      <span className="flex items-center gap-1 text-[10px] text-rose-700 font-mono-brand">
+        <AlertCircle className="h-2.5 w-2.5" />
+        error
       </span>
     );
   }
@@ -80,41 +76,44 @@ export default function AgentPanel({ agentName, state }: AgentPanelProps) {
   if (state.status === "idle") return null;
 
   return (
-    <div className={`rounded-xl border ${config.borderClass} ${config.bgClass} overflow-hidden`}>
+    <div className={`${config.borderClass} ${config.bgClass} animate-fade-in-up`}>
       {/* Header */}
       <button
         onClick={() => setCollapsed((v) => !v)}
-        className={`w-full flex items-center justify-between px-4 py-2.5 ${config.headerClass}`}
+        className="w-full flex items-center justify-between px-3 py-2 hover:bg-white/[0.02] transition-colors"
       >
         <div className="flex items-center gap-2">
-          <span className={`text-sm font-semibold ${config.accentClass}`}>{config.label}</span>
+          <config.icon className={`h-3 w-3 ${config.accentClass}`} />
+          <span className={`text-[10px] font-mono-brand tracking-[0.12em] uppercase font-semibold ${config.accentClass}`}>
+            {config.label}
+          </span>
           <StatusBadge status={state.status} />
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500">{state.steps.length} steps</span>
+          <span className="text-[10px] text-neutral-700 font-mono-brand">{state.steps.length}s</span>
           <ChevronDown
-            className={`h-4 w-4 text-gray-500 transition-transform ${collapsed ? "-rotate-90" : ""}`}
+            className={`h-3 w-3 text-neutral-700 transition-transform duration-200 ${collapsed ? "-rotate-90" : ""}`}
           />
         </div>
       </button>
 
       {/* Steps */}
       {!collapsed && (
-        <div className="px-4 py-3 space-y-1 max-h-80 overflow-y-auto">
+        <div className="px-3 pb-3 pt-1 space-y-0.5 max-h-72 overflow-y-auto border-t border-[#1a1814]">
           {state.steps.length === 0 && (
-            <p className="text-xs text-gray-600 italic">Starting research…</p>
+            <p className="text-[10px] text-neutral-700 font-mono-brand py-1">initializing…</p>
           )}
           {state.steps.map((step) => (
             <AgentStep key={step.id} step={step} />
           ))}
           {state.status === "running" && (
-            <div className="flex items-center gap-1.5 text-xs text-gray-600 animate-thinking pt-1">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              <span>Researching…</span>
+            <div className="flex items-center gap-1.5 text-[10px] text-neutral-700 font-mono-brand animate-thinking pt-1">
+              <Loader2 className="h-2.5 w-2.5 animate-spin" />
+              <span>researching…</span>
             </div>
           )}
           {state.error && (
-            <p className="text-xs text-red-400 mt-1">{state.error}</p>
+            <p className="text-[10px] text-rose-600 font-mono-brand mt-1">{state.error}</p>
           )}
         </div>
       )}
