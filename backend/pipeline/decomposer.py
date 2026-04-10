@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
-from config import zai_client, ZAI_MODEL, call_llm
+from config import call_reasoning_model
 from models.schemas import DecompositionResult, WorldConfig
 
 logger = logging.getLogger(__name__)
@@ -43,13 +43,11 @@ Respond ONLY with valid JSON matching this exact schema:
 User's question: {query}"""
 
 
-async def decompose_scenario(query: str) -> DecompositionResult:
+async def decompose_scenario(query: str, *, return_route: bool = False):
     """Stage 1: Decompose a business question into 3 parallel world configurations."""
     logger.info("Stage 1: Decomposing scenario...")
 
-    response = await call_llm(
-        zai_client,
-        model=ZAI_MODEL,
+    outcome = await call_reasoning_model(
         messages=[
             {"role": "system", "content": "You are a precise JSON generator. Output only valid JSON, no markdown fences."},
             {"role": "user", "content": DECOMPOSE_PROMPT.format(query=query)},
@@ -57,7 +55,7 @@ async def decompose_scenario(query: str) -> DecompositionResult:
         temperature=0.7,
     )
 
-    content = response.choices[0].message.content.strip()
+    content = outcome.response.choices[0].message.content.strip()
     # Strip markdown fences if present
     if content.startswith("```"):
         content = content.split("\n", 1)[1]
@@ -77,4 +75,6 @@ async def decompose_scenario(query: str) -> DecompositionResult:
     )
 
     logger.info(f"Decomposed into {len(result.worlds)} worlds.")
+    if return_route:
+        return result, outcome.model
     return result

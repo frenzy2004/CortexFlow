@@ -9,10 +9,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sse_starlette.sse import EventSourceResponse
 
+from chat.session_engine import get_available_sample_datasets, stream_chat_session
 from config import CORS_ORIGINS
 from demo_fixture import build_simulation_result, load_demo_fixture
 from forecasting.timesfm_engine import get_forecast_cache, precompute_forecasts
 from models.schemas import (
+    ChatRequest,
     CognitiveLoadScore,
     DecompositionResult,
     SSEStage,
@@ -369,6 +371,30 @@ async def simulate(request: SimulationRequest):
     return EventSourceResponse(event_generator())
 
 
+@app.post("/api/chat")
+async def chat(request: ChatRequest):
+    """Primary chat-first SSE endpoint for the ForkCast copilot cockpit."""
+
+    async def event_generator():
+        forecast_cache = get_forecast_cache()
+        try:
+            async for event in stream_chat_session(request, forecast_cache):
+                yield event
+        except Exception as exc:
+            logger.exception("Chat session failed.")
+            yield _sse_event(
+                "error",
+                message=str(exc),
+            )
+
+    return EventSourceResponse(event_generator())
+
+
+@app.get("/api/sample-datasets")
+async def sample_datasets():
+    return [dataset.model_dump() for dataset in get_available_sample_datasets()]
+
+
 @app.get("/api/forecasts")
 async def get_forecasts():
     """Return pre-computed forecast data for all scenarios."""
@@ -385,5 +411,6 @@ async def health():
         "scenarios": list(forecast_cache.keys()),
         "forecast_source": sample.get("source"),
         "demo_fixture_loaded": bool(load_demo_fixture()),
+        "sample_datasets": [dataset.id for dataset in get_available_sample_datasets()],
         "allowed_origins": CORS_ORIGINS,
     }

@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from config import gmi_client, GMI_MODEL, call_llm
+from config import WORLD_REASONING_MODEL, call_reasoning_model
 from models.schemas import WorldConfig, WorldAnalysis, Perspective
 
 logger = logging.getLogger(__name__)
@@ -76,7 +76,12 @@ def _normalize_action_steps(raw_steps: list[str] | None) -> list[str]:
     return steps[:4]
 
 
-async def _analyze_single_world(query: str, world: WorldConfig) -> WorldAnalysis:
+async def _analyze_single_world(
+    query: str,
+    world: WorldConfig,
+    *,
+    return_route: bool = False,
+):
     """Run a single world analysis via GMI Cloud."""
     prompt = WORLD_ANALYSIS_PROMPT.format(
         query=query,
@@ -86,18 +91,17 @@ async def _analyze_single_world(query: str, world: WorldConfig) -> WorldAnalysis
         key_variables=json.dumps(world.key_variables),
     )
 
-    response = await call_llm(
-        gmi_client,
-        model=GMI_MODEL,
+    outcome = await call_reasoning_model(
         messages=[
             {"role": "system", "content": "You are a precise JSON generator. Output only valid JSON, no markdown fences."},
             {"role": "user", "content": prompt},
         ],
         response_format={"type": "json_object"},
         temperature=0.7,
+        primary_model=WORLD_REASONING_MODEL,
     )
 
-    content = response.choices[0].message.content.strip()
+    content = outcome.response.choices[0].message.content.strip()
     if content.startswith("```"):
         content = content.split("\n", 1)[1]
         if content.endswith("```"):
@@ -106,7 +110,7 @@ async def _analyze_single_world(query: str, world: WorldConfig) -> WorldAnalysis
 
     data = json.loads(content)
 
-    return WorldAnalysis(
+    result = WorldAnalysis(
         world_id=data.get("world_id", world.world_id),
         world_name=data.get("world_name", world.world_name),
         summary=data.get("summary", world.description),
@@ -117,6 +121,9 @@ async def _analyze_single_world(query: str, world: WorldConfig) -> WorldAnalysis
         action_steps=_normalize_action_steps(data.get("action_steps")),
         debate_takeaway=data.get("debate_takeaway", data.get("summary", world.description)),
     )
+    if return_route:
+        return result, outcome.model
+    return result
 
 
 async def analyze_worlds(query: str, worlds: list[WorldConfig]) -> list[WorldAnalysis]:

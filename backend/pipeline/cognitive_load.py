@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from config import zai_client, ZAI_MODEL, call_llm
+from config import call_reasoning_model
 from models.schemas import WorldAnalysis, CognitiveLoadScore, CLIDimension, CLIZone
 
 logger = logging.getLogger(__name__)
@@ -110,7 +110,7 @@ def _normalize_dimensions(
     return dimensions
 
 
-async def _score_single_world(analysis: WorldAnalysis) -> CognitiveLoadScore:
+async def _score_single_world(analysis: WorldAnalysis, *, return_route: bool = False):
     prompt = CLI_PROMPT.format(
         world_id=analysis.world_id,
         world_name=analysis.world_name,
@@ -121,9 +121,7 @@ async def _score_single_world(analysis: WorldAnalysis) -> CognitiveLoadScore:
         customer=analysis.customer_perspective.content,
     )
 
-    response = await call_llm(
-        zai_client,
-        model=ZAI_MODEL,
+    outcome = await call_reasoning_model(
         messages=[
             {"role": "system", "content": "You are a precise JSON generator. Output only valid JSON, no markdown fences."},
             {"role": "user", "content": prompt},
@@ -131,7 +129,7 @@ async def _score_single_world(analysis: WorldAnalysis) -> CognitiveLoadScore:
         temperature=0.3,
     )
 
-    content = response.choices[0].message.content.strip()
+    content = outcome.response.choices[0].message.content.strip()
     if content.startswith("```"):
         content = content.split("\n", 1)[1]
         if content.endswith("```"):
@@ -152,13 +150,16 @@ async def _score_single_world(analysis: WorldAnalysis) -> CognitiveLoadScore:
 
     composite = max(0, min(100, composite))
 
-    return CognitiveLoadScore(
+    result = CognitiveLoadScore(
         world_id=data.get("world_id", analysis.world_id),
         dimensions=dimensions,
         composite_score=composite,
         zone=_compute_zone(composite),
         recommendation=data.get("recommendation", ""),
     )
+    if return_route:
+        return result, outcome.model
+    return result
 
 
 async def score_cognitive_load(analyses: list[WorldAnalysis]) -> list[CognitiveLoadScore]:

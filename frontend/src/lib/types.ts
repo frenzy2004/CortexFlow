@@ -1,5 +1,7 @@
 export type Language = "en" | "ms" | "id" | "th" | "vi" | "zh";
 export type SimulationMode = "live" | "demo";
+export type ChatMode = "live" | "benchmark";
+export type WorldDisplayMode = SimulationMode | ChatMode;
 
 export interface SimulationRequest {
   query: string;
@@ -7,7 +9,14 @@ export interface SimulationRequest {
   mode: SimulationMode;
 }
 
-// --- Stage 1: Decomposition ---
+export interface ChatRequest {
+  conversation_id?: string;
+  message: string;
+  language: Language;
+  mode: ChatMode;
+  sales_data_text?: string;
+  sample_dataset_id?: string;
+}
 
 export interface WorldConfig {
   world_id: string;
@@ -27,8 +36,6 @@ export interface DecompositionResult {
   worlds: WorldConfig[];
 }
 
-// --- Stage 2: World Analysis ---
-
 export interface Perspective {
   role: string;
   title: string;
@@ -47,8 +54,6 @@ export interface WorldAnalysis {
   debate_takeaway: string;
 }
 
-// --- Stage 3: Cognitive Load ---
-
 export interface CLIDimension {
   name: string;
   score: number;
@@ -65,7 +70,7 @@ export interface CognitiveLoadScore {
   recommendation: string;
 }
 
-// --- Forecasting ---
+export type ForecastSource = "timesfm_live" | "fallback_json" | "statistical_fallback";
 
 export interface ForecastData {
   historical: number[];
@@ -81,7 +86,7 @@ export interface ForecastData {
   worst_case_total: number;
   peak_daily: number;
   risk_score: number;
-  source: "timesfm_live" | "fallback_json" | "statistical_fallback";
+  source: ForecastSource;
 }
 
 export interface StressTestResult {
@@ -91,8 +96,6 @@ export interface StressTestResult {
   summary: string;
 }
 
-// --- Stage 4: Synthesis ---
-
 export interface SynthesisReport {
   recommended_path: string;
   confidence: string;
@@ -101,8 +104,6 @@ export interface SynthesisReport {
   key_risks: string[];
   next_steps: string[];
 }
-
-// --- Full Simulation Result ---
 
 export interface WorldResult {
   config: WorldConfig;
@@ -120,9 +121,86 @@ export interface SimulationResult {
   synthesis: SynthesisReport;
 }
 
-// --- SSE Events ---
+export type VariableSource = "user" | "sales_parse" | "exa" | "agent_inference" | "sample_data";
 
-export type SSEStage =
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  timestamp: string;
+}
+
+export interface ObservedVariable {
+  id: string;
+  name: string;
+  value: string;
+  confidence: number;
+  source_type: VariableSource;
+  last_updated_agent: string;
+  citation_urls: string[];
+  note?: string | null;
+}
+
+export interface Citation {
+  id: string;
+  title: string;
+  url: string;
+  source: string;
+  snippet: string;
+  freshness?: string | null;
+  published_at?: string | null;
+}
+
+export interface AgentTraceStep {
+  id: string;
+  agent_name: string;
+  status: "running" | "complete" | "warning";
+  summary: string;
+  model?: string | null;
+  detail?: string | null;
+  timestamp: string;
+  citations: string[];
+}
+
+export interface ForecastQuality {
+  method: "backtest" | "estimate";
+  confidence_label: string;
+  estimated_confidence?: number | null;
+  mae?: number | null;
+  mape?: number | null;
+  sample_size?: number | null;
+  holdout_size?: number | null;
+  note: string;
+}
+
+export interface SampleDataset {
+  id: string;
+  label: string;
+  description: string;
+  source_label: string;
+  source_url: string;
+  frequency: string;
+  metric: string;
+  rows: number;
+}
+
+export interface ChatSessionResult {
+  conversation_id: string;
+  query: string;
+  language: Language;
+  mode: ChatMode;
+  messages: ChatMessage[];
+  observed_variables: ObservedVariable[];
+  citations: Citation[];
+  agent_trace: AgentTraceStep[];
+  worlds: WorldResult[];
+  synthesis: SynthesisReport | null;
+  forecast_quality: ForecastQuality;
+  sales_input_source: string;
+  decomposition?: DecompositionResult | null;
+}
+
+export type SimulationSSEStage =
   | "decomposing"
   | "analyzing_worlds"
   | "scoring"
@@ -130,8 +208,8 @@ export type SSEStage =
   | "done"
   | "error";
 
-export interface SSEEvent {
-  stage: SSEStage;
+export interface SimulationSSEEvent {
+  stage: SimulationSSEStage;
   data?: {
     decomposition?: DecompositionResult;
     analyses?: WorldAnalysis[];
@@ -149,19 +227,90 @@ export interface SSEEvent {
       score: CognitiveLoadScore;
       stress_tests?: StressTestResult[];
     };
+    mode?: SimulationMode;
   } & Partial<SimulationResult>;
   message?: string;
 }
 
-// --- UI State ---
+export type SSEStage = SimulationSSEStage;
+export type SSEEvent = SimulationSSEEvent;
+
+export type ChatSSEStage =
+  | "message_partial"
+  | "sales_parsed"
+  | "sample_loaded"
+  | "variables_updated"
+  | "research_ready"
+  | "agent_step"
+  | "world_partial"
+  | "forecast_partial"
+  | "cli_partial"
+  | "done"
+  | "error";
+
+export interface ChatSSEEvent {
+  stage: ChatSSEStage;
+  data?: {
+    conversation_id?: string;
+    mode?: ChatMode;
+    messages?: ChatMessage[];
+    observed_variables?: ObservedVariable[];
+    citations?: Citation[];
+    agent_step?: AgentTraceStep;
+    decomposition?: DecompositionResult;
+    world_partial?: {
+      index: number;
+      analysis: WorldAnalysis;
+    };
+    forecast_partial?: {
+      index: number;
+      forecast: ForecastData;
+    };
+    cli_partial?: {
+      index: number;
+      score: CognitiveLoadScore;
+      stress_tests?: StressTestResult[];
+    };
+    sales_data?: {
+      rows: number;
+      metric: string;
+      granularity: string;
+      latest_value: number;
+      average_value: number;
+    };
+    sample_dataset?: SampleDataset;
+    sales_input_source?: string;
+  } & Partial<ChatSessionResult>;
+  message?: string;
+}
 
 export interface SimulationState {
   status: "idle" | "running" | "done" | "error";
-  currentStage: SSEStage | null;
+  currentStage: SimulationSSEStage | null;
   mode: SimulationMode;
   decomposition: DecompositionResult | null;
   worlds: WorldResult[];
   synthesis: SynthesisReport | null;
+  error: string | null;
+  lastMessage: string | null;
+}
+
+export interface ChatState {
+  status: "idle" | "running" | "done" | "error";
+  conversationId: string | null;
+  mode: ChatMode;
+  currentStage: ChatSSEStage | null;
+  messages: ChatMessage[];
+  decomposition: DecompositionResult | null;
+  worlds: WorldResult[];
+  synthesis: SynthesisReport | null;
+  observedVariables: ObservedVariable[];
+  citations: Citation[];
+  agentTrace: AgentTraceStep[];
+  forecastQuality: ForecastQuality | null;
+  salesInputSource: string | null;
+  sampleDatasets: SampleDataset[];
+  activeSampleDatasetId: string | null;
   error: string | null;
   lastMessage: string | null;
 }

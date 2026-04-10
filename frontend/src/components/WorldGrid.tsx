@@ -1,11 +1,11 @@
 "use client";
 
-import type { SimulationMode, WorldResult } from "../lib/types";
+import type { WorldDisplayMode, WorldResult } from "../lib/types";
 import WorldCard from "./WorldCard";
 
 interface Props {
   worlds: WorldResult[];
-  mode: SimulationMode;
+  mode: WorldDisplayMode;
 }
 
 export default function WorldGrid({ worlds, mode }: Props) {

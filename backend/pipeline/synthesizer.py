@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
-from config import zai_client, ZAI_MODEL, call_llm
+from config import call_reasoning_model
 from models.schemas import (
     WorldAnalysis,
     CognitiveLoadScore,
@@ -102,7 +102,9 @@ async def synthesize_report(
     forecast_cache: dict,
     cli_scores: list[CognitiveLoadScore],
     language: Language = Language.EN,
-) -> SynthesisReport:
+    *,
+    return_route: bool = False,
+):
     """Stage 4: Combine everything into a final recommendation."""
     logger.info("Stage 4: Synthesizing final report...")
 
@@ -113,9 +115,7 @@ async def synthesize_report(
         cli_scores=_format_cli_scores(cli_scores),
     )
 
-    response = await call_llm(
-        zai_client,
-        model=ZAI_MODEL,
+    outcome = await call_reasoning_model(
         messages=[
             {"role": "system", "content": "You are a precise JSON generator. Output only valid JSON, no markdown fences."},
             {"role": "user", "content": prompt},
@@ -123,7 +123,7 @@ async def synthesize_report(
         temperature=0.5,
     )
 
-    content = response.choices[0].message.content.strip()
+    content = outcome.response.choices[0].message.content.strip()
     if content.startswith("```"):
         content = content.split("\n", 1)[1]
         if content.endswith("```"):
@@ -142,4 +142,6 @@ async def synthesize_report(
     )
 
     logger.info("Synthesis complete.")
+    if return_route:
+        return report, outcome.model
     return report

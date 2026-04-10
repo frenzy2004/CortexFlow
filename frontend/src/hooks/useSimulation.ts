@@ -8,8 +8,8 @@ import type {
   SimulationMode,
   SimulationResult,
   SimulationState,
-  SSEEvent,
-  SSEStage,
+  SimulationSSEEvent,
+  SimulationSSEStage,
   SynthesisReport,
   WorldAnalysis,
   WorldConfig,
@@ -172,8 +172,8 @@ export function useSimulation() {
           }
 
           try {
-            const event = JSON.parse(raw) as SSEEvent;
-            const stage = event.stage as SSEStage;
+            const event = JSON.parse(raw) as SimulationSSEEvent;
+            const stage = event.stage as SimulationSSEStage;
 
             setState((prev) => {
               const next: SimulationState = {

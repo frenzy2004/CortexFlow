@@ -1,6 +1,7 @@
 from __future__ import annotations
 from pydantic import BaseModel, Field
 from enum import Enum
+from typing import Literal
 
 
 class Language(str, Enum):
@@ -17,10 +18,24 @@ class SimulationMode(str, Enum):
     DEMO = "demo"
 
 
+class ChatMode(str, Enum):
+    LIVE = "live"
+    BENCHMARK = "benchmark"
+
+
 class SimulationRequest(BaseModel):
     query: str = Field(..., min_length=10, max_length=2000)
     language: Language = Language.EN
     mode: SimulationMode = SimulationMode.LIVE
+
+
+class ChatRequest(BaseModel):
+    conversation_id: str | None = None
+    message: str = Field(..., min_length=3, max_length=4000)
+    language: Language = Language.EN
+    mode: ChatMode = ChatMode.LIVE
+    sales_data_text: str | None = None
+    sample_dataset_id: str | None = None
 
 
 # --- Stage 1: Decomposition ---
@@ -135,6 +150,105 @@ class SimulationResult(BaseModel):
     synthesis: SynthesisReport
 
 
+# --- Chat Session Types ---
+
+class ChatMessageRole(str, Enum):
+    USER = "user"
+    ASSISTANT = "assistant"
+    SYSTEM = "system"
+
+
+class ChatMessage(BaseModel):
+    id: str
+    role: ChatMessageRole
+    content: str
+    timestamp: str
+
+
+class VariableSource(str, Enum):
+    USER = "user"
+    SALES_PARSE = "sales_parse"
+    EXA = "exa"
+    AGENT_INFERENCE = "agent_inference"
+    SAMPLE_DATA = "sample_data"
+
+
+class ObservedVariable(BaseModel):
+    id: str
+    name: str
+    value: str
+    confidence: int = Field(..., ge=0, le=100)
+    source_type: VariableSource
+    last_updated_agent: str
+    citation_urls: list[str] = Field(default_factory=list)
+    note: str | None = None
+
+
+class Citation(BaseModel):
+    id: str
+    title: str
+    url: str
+    source: str
+    snippet: str
+    freshness: str | None = None
+    published_at: str | None = None
+
+
+class AgentTraceStatus(str, Enum):
+    RUNNING = "running"
+    COMPLETE = "complete"
+    WARNING = "warning"
+
+
+class AgentTraceStep(BaseModel):
+    id: str
+    agent_name: str
+    status: AgentTraceStatus
+    summary: str
+    model: str | None = None
+    detail: str | None = None
+    timestamp: str
+    citations: list[str] = Field(default_factory=list)
+
+
+class ForecastQuality(BaseModel):
+    method: Literal["backtest", "estimate"]
+    confidence_label: str
+    estimated_confidence: int | None = Field(default=None, ge=0, le=100)
+    mae: float | None = None
+    mape: float | None = None
+    sample_size: int | None = None
+    holdout_size: int | None = None
+    note: str
+
+
+class SampleDataset(BaseModel):
+    id: str
+    label: str
+    description: str
+    source_label: str
+    source_url: str
+    frequency: str
+    metric: str
+    rows: int
+
+
+class ChatSessionResult(BaseModel):
+    conversation_id: str
+    query: str
+    language: Language
+    mode: ChatMode
+    messages: list[ChatMessage]
+    observed_variables: list[ObservedVariable]
+    citations: list[Citation]
+    agent_trace: list[AgentTraceStep]
+    worlds: list[WorldResult]
+    synthesis: SynthesisReport | None
+    forecast_quality: ForecastQuality
+    sales_input_source: str
+    decomposition: DecompositionResult | None = None
+
+
 # --- SSE Event Types ---
 
 class SSEStage(str, Enum):
@@ -142,5 +256,19 @@ class SSEStage(str, Enum):
     ANALYZING_WORLDS = "analyzing_worlds"
     SCORING = "scoring"
     SYNTHESIZING = "synthesizing"
+    DONE = "done"
+    ERROR = "error"
+
+
+class ChatSSEStage(str, Enum):
+    MESSAGE_PARTIAL = "message_partial"
+    SALES_PARSED = "sales_parsed"
+    SAMPLE_LOADED = "sample_loaded"
+    VARIABLES_UPDATED = "variables_updated"
+    RESEARCH_READY = "research_ready"
+    AGENT_STEP = "agent_step"
+    WORLD_PARTIAL = "world_partial"
+    FORECAST_PARTIAL = "forecast_partial"
+    CLI_PARTIAL = "cli_partial"
     DONE = "done"
     ERROR = "error"

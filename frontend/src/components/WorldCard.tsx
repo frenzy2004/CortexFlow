@@ -1,6 +1,6 @@
 "use client";
 
-import type { SimulationMode, WorldResult } from "../lib/types";
+import type { ForecastSource, WorldDisplayMode, WorldResult } from "../lib/types";
 import CLIBadge from "./CLIBadge";
 import CLIDimensionList from "./CLIDimensionList";
 import ForecastChart from "./ForecastChart";
@@ -36,21 +36,22 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
-function sourceLabel(mode: SimulationMode, source: WorldResult["forecast"]["source"]): string {
-  switch (source) {
-    case "timesfm_live":
-      return "Live TimesFM forecast";
-    case "statistical_fallback":
-      return mode === "demo" ? "Estimated demo forecast" : "Estimated baseline forecast";
-    default:
-      return mode === "demo" ? "Demo benchmark forecast" : "Prepared market baseline";
+function sourceLabel(mode: WorldDisplayMode, source: ForecastSource): string {
+  if (source === "timesfm_live") {
+    return mode === "live" ? "Live model forecast" : "Benchmark model forecast";
   }
+
+  if (source === "statistical_fallback") {
+    return mode === "live" ? "Live market estimate" : "Estimated benchmark forecast";
+  }
+
+  return mode === "live" ? "Live market baseline" : "Benchmark scenario forecast";
 }
 
 interface Props {
   world: WorldResult;
   index: number;
-  mode: SimulationMode;
+  mode: WorldDisplayMode;
 }
 
 export default function WorldCard({ world, index, mode }: Props) {
